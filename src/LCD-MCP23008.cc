@@ -304,15 +304,20 @@ i2cip_errorlevel_t LCD::set(const String& value, const i2cip_lcd_args_t& args) {
     return I2CIP_ERR_SOFT;
   }
 
+  unsigned long now = millis();
+
   // ENTER 4-BIT MODE
 
   i2cip_errorlevel_t errlev = this->mcp->set((i2cip_mcp23008_t)0x00, (i2cip_mcp23008_bitmask_t)(
     (1 << I2CIP_LCD_MCP23008_RS) |
     (1 << I2CIP_LCD_MCP23008_E)
   )); // Set RS bit; set E bit low
+  DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)0x00, BIN).c_str()));
   I2CIP_ERR_BREAK(errlev);
 
+  now = millis();
   errlev = this->mcp->set((i2cip_mcp23008_t)(0x03 << 3), (i2cip_mcp23008_bitmask_t)(I2CIP_LCD_DATAMASK)); // Set 4-bit mode
+  DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(0x03 << 3), BIN).c_str()));
   I2CIP_ERR_BREAK(errlev);
 
   errlev = pulseEnable();
@@ -321,14 +326,18 @@ i2cip_errorlevel_t LCD::set(const String& value, const i2cip_lcd_args_t& args) {
   delayMicroseconds(4500);
 
   // second try
+  now = millis();
   errlev = this->mcp->set((i2cip_mcp23008_t)(0x03 << 3), (i2cip_mcp23008_bitmask_t)(I2CIP_LCD_DATAMASK)); // Set 4-bit mode
+  DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(0x03 << 3), BIN).c_str()));
   I2CIP_ERR_BREAK(errlev);
 
   errlev = pulseEnable();
   I2CIP_ERR_BREAK(errlev);
   delayMicroseconds(4500); // wait min 4.1ms
 
+  now = millis();
   errlev = this->mcp->set((i2cip_mcp23008_t)(0x03 << 3), (i2cip_mcp23008_bitmask_t)(I2CIP_LCD_DATAMASK));
+  DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(0x03 << 3), BIN).c_str()));
   I2CIP_ERR_BREAK(errlev);
 
   errlev = pulseEnable();
@@ -336,7 +345,9 @@ i2cip_errorlevel_t LCD::set(const String& value, const i2cip_lcd_args_t& args) {
   delayMicroseconds(150);
 
   // set to 8-bit interface
+  now = millis();
   errlev = this->mcp->set((i2cip_mcp23008_t)(0x02 << 3), (i2cip_mcp23008_bitmask_t)(I2CIP_LCD_DATAMASK));
+  DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(0x02 << 3), BIN).c_str()));
   I2CIP_ERR_BREAK(errlev);
 
   errlev = pulseEnable();
@@ -363,10 +374,13 @@ i2cip_errorlevel_t LCD::set(const String& value, const i2cip_lcd_args_t& args) {
   I2CIP_ERR_BREAK(errlev);
 
   // Backlight
+  now = millis();
   errlev = this->mcp->set((i2cip_mcp23008_t)(1 << I2CIP_LCD_MCP23008_BACKLIGHT), (i2cip_mcp23008_bitmask_t)(1 << I2CIP_LCD_MCP23008_BACKLIGHT));
+  DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(1 << I2CIP_LCD_MCP23008_BACKLIGHT), BIN).c_str()));
   I2CIP_ERR_BREAK(errlev);
 
-  return this->print(value) == 0 ? I2CIP_ERR_SOFT : I2CIP_ERR_NONE; // Return error if nothing was printed
+  i2cip_errorlevel_t ret = this->print(value) == 0 ? I2CIP_ERR_SOFT : I2CIP_ERR_NONE; // Return error if nothing was printed
+  return ret;
 }
 
 #endif

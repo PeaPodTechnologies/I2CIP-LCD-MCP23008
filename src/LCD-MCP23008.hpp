@@ -5,6 +5,8 @@
 
 #include <I2CIP.h>
 
+#include <DebugJson.h>
+
 #define I2CIP_MCP23008_LCD_BANK 1 // Uncomment if IOCON.BANK = 1
 #define MCP23008_USE_OLAT 1 // Uncomment to use OLAT instead of GPIO for output
 
@@ -157,13 +159,20 @@ class LCD : public OutputInterface<String, i2cip_lcd_args_t>, private Print {
         return I2CIP_ERR_SOFT;
       }
 
+      unsigned long now = millis();
+
       i2cip_errorlevel_t errlev = this->mcp->set((i2cip_mcp23008_t)(1 << I2CIP_LCD_MCP23008_E), (i2cip_mcp23008_bitmask_t)(1 << I2CIP_LCD_MCP23008_E)); // Leave RS low
       delayMicroseconds(1); // enable pulse must be >450ns
 
+      DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(1 << I2CIP_LCD_MCP23008_E), BIN).c_str()));
+
       // Don't handle errlev, we don't want to leave the E bit high if we fail to write the data
+
+      now = millis();
       
       errlev = this->mcp->set((i2cip_mcp23008_t)(0), (i2cip_mcp23008_bitmask_t)(1 << I2CIP_LCD_MCP23008_E));
       delayMicroseconds(100); // commands need > 37us to settle
+      DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(0), BIN).c_str()));
       return errlev;
     }
 
@@ -172,15 +181,19 @@ class LCD : public OutputInterface<String, i2cip_lcd_args_t>, private Print {
         return I2CIP_ERR_SOFT;
       }
 
+      unsigned long now = millis();
       i2cip_errorlevel_t errlev = this->mcp->set((i2cip_mcp23008_t)(rs ? (1 << I2CIP_LCD_MCP23008_RS) : 0x00), (i2cip_mcp23008_bitmask_t)(
         (1 << I2CIP_LCD_MCP23008_RS) |
         (1 << I2CIP_LCD_MCP23008_E)
       )); // Set RS bit; set E bit low
+      DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(rs ? (1 << I2CIP_LCD_MCP23008_RS) : 0x00), BIN).c_str()));
       I2CIP_ERR_BREAK(errlev);
       
       // Send high nibble
 
+      now = millis();
       errlev = this->mcp->set((i2cip_mcp23008_t)(((value >> 4) & 0x0F) << 3), (i2cip_mcp23008_bitmask_t)(I2CIP_LCD_DATAMASK)); // Set high nibble
+      DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)(((value >> 4) & 0x0F) << 3), BIN).c_str()));
       I2CIP_ERR_BREAK(errlev);
 
       errlev = pulseEnable();
@@ -188,7 +201,9 @@ class LCD : public OutputInterface<String, i2cip_lcd_args_t>, private Print {
 
       // Send low nibble
 
+      now = millis();
       errlev = this->mcp->set((i2cip_mcp23008_t)((value & 0x0F) << 3), (i2cip_mcp23008_bitmask_t)(I2CIP_LCD_DATAMASK)); // Set low nibble
+      DebugJsonOut.println(I2CIP::deviceOperationMessage(this->mcp->getFQA(), this->mcp->getID(), errlev, millis() - now, nullptr, String((i2cip_mcp23008_t)((value & 0x0F) << 3), BIN).c_str()));
       I2CIP_ERR_BREAK(errlev);
 
       return pulseEnable();
